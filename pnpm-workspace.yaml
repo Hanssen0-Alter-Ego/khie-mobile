@@ -4,3 +4,5 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@ckb-ccc/libp2p@0.2.1 || 0.3.0'
   - '@ckb-ccc/core@1.22.0'
+patchedDependencies:
+  react-native-quick-base64@3.0.3: patches/react-native-quick-base64@3.0.3.patch
