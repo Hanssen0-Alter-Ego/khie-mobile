@@ -4,5 +4,3 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@ckb-ccc/libp2p@0.2.1 || 0.3.0'
   - '@ckb-ccc/core@1.22.0'
-overrides:
-  '@react-native/metro-config': 0.88.1
