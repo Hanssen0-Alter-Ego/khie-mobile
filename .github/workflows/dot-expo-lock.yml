@@ -1,0 +1,41 @@
+name: Generate Expo patch lockfile
+on:
+  push:
+    branches: [dot/expo-lock-20261218]
+    paths: [.github/workflows/dot-expo-lock.yml]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - name: Generate and verify a two-package lockfile change
+        shell: bash
+        run: |
+          set -eu
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const f = "package.json";
+            let s = fs.readFileSync(f, "utf8");
+            s = s.replace("\"expo-constants\": \"~59.0.0\"", "\"expo-constants\": \"~59.0.1\"")
+                 .replace("\"expo-notifications\": \"~59.0.2\"", "\"expo-notifications\": \"~59.0.3\"");
+            const d = JSON.parse(s).dependencies;
+            if (d["expo-constants"] !== "~59.0.1" || d["expo-notifications"] !== "~59.0.3") throw Error("unexpected manifest");
+            fs.writeFileSync(f, s);
+          '
+          pnpm update expo-constants expo-notifications --lockfile-only --ignore-scripts
+          git diff --check -- package.json pnpm-lock.yaml
+          git diff --stat -- package.json pnpm-lock.yaml
+          echo DOT_PATCH_B64_BEGIN
+          git diff -- package.json pnpm-lock.yaml | gzip -n | base64 -w 100
+          echo DOT_PATCH_B64_END
