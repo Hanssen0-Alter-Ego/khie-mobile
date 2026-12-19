@@ -1,25 +1,10 @@
-name: Test APK
+name: Unlock Diagnostics APK
 
 # Standalone APKs for arm64 phones and x86_64 emulators, signed with throwaway keys.
 # Installs alongside the release. A new key may require uninstalling the previous test APK.
 on:
   push:
-    branches: ["ui/**"]
-  pull_request:
-    branches: ["dev"]
-    paths:
-      - ".github/workflows/test-apk.yml"
-      - "scripts/install-android-ndk.sh"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "app.json"
-      - "app.config.ts"
-      - "metro.config.js"
-      - "index.ts"
-      - "modules/**"
-      - "patches/**"
-      - "plugins/**"
+    branches: ["ui/unlock-diagnostics"]
   workflow_dispatch:
 
 permissions:
@@ -38,10 +23,10 @@ jobs:
         include:
           - abi: arm64-v8a
             job: Build test APK
-            artifact: khie-test-apk
+            artifact: khie-unlock-diagnostics
           - abi: x86_64
             job: Build test APK (x86_64)
-            artifact: khie-test-apk-x86_64
+            artifact: khie-unlock-diagnostics-x86_64
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -101,7 +86,7 @@ jobs:
             exit 1
           fi
           application_id="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "${apks[0]}")"
-          if [[ "$application_id" != "com.hanssen0.khiemobile.test" ]]; then
+          if [[ "$application_id" != "com.hanssen0.khiemobile.diagnostics" ]]; then
             echo "::error::Unexpected application ID for $TEST_APK_ABI: $application_id"
             exit 1
           fi

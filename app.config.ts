@@ -4,8 +4,6 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 import packageJson from "./package.json";
 import walletColors from "./src/colors.json";
 
-const isTestApk = process.env.KHIE_TEST_APK === "1";
-
 function buildCommit(): string {
   const configured = process.env.KHIE_BUILD_COMMIT?.trim();
   if (configured) return configured.slice(0, 12);
@@ -21,16 +19,19 @@ function buildCommit(): string {
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: isTestApk ? "Khie Wallet Test" : (config.name ?? "Khie Wallet"),
+  name: "Khie Unlock Diagnostics",
+  scheme: "khie-unlock-diagnostics",
   slug: config.slug ?? "khie-wallet",
   version: packageJson.version,
   android: {
     ...config.android,
-    // Keep khie-wallet:// links with the installed release. Testers can scan or paste.
-    ...(isTestApk && {
-      package: "com.hanssen0.khiemobile.test",
-      intentFilters: [],
-    }),
+    package: "com.hanssen0.khiemobile.diagnostics",
+    intentFilters: [],
+    permissions: ["USE_BIOMETRIC", "USE_FINGERPRINT"],
+    blockedPermissions: [
+      ...(config.android?.blockedPermissions ?? []),
+      "android.permission.INTERNET",
+    ],
     adaptiveIcon: {
       ...config.android?.adaptiveIcon,
       backgroundColor: walletColors.appIconBackground,
