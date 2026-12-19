@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: packageJson.version,
   android: {
     ...config.android,
-    package: "com.hanssen0.khiemobile.diagnostics.native",
+    package: "com.hanssen0.khiemobile.diagnostics.sphincs",
     intentFilters: [],
     permissions: ["USE_BIOMETRIC", "USE_FINGERPRINT"],
     blockedPermissions: [

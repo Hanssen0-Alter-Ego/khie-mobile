@@ -86,7 +86,7 @@ jobs:
             exit 1
           fi
           application_id="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "${apks[0]}")"
-          if [[ "$application_id" != "com.hanssen0.khiemobile.diagnostics.native" ]]; then
+          if [[ "$application_id" != "com.hanssen0.khiemobile.diagnostics.sphincs" ]]; then
             echo "::error::Unexpected application ID for $TEST_APK_ABI: $application_id"
             exit 1
           fi

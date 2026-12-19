@@ -17,8 +17,8 @@ it.each([undefined, "0", "1"])("resolves Android identity for KHIE_TEST_APK=%s",
     packageJsonPath: null,
   });
 
-  const test = flag === "1";
-  expect(app.name).toBe(test ? "Khie Wallet Test" : "Khie Wallet");
-  expect(app.android?.package).toBe(test ? "com.hanssen0.khiemobile.test" : "com.hanssen0.khiemobile");
-  expect(app.android?.intentFilters).toEqual(test ? [] : expo.android.intentFilters);
+  expect(app.name).toBe("Khie Native Signing Diagnostics");
+  expect(app.android?.package).toBe("com.hanssen0.khiemobile.diagnostics.sphincs");
+  expect(app.android?.intentFilters).toEqual([]);
+  expect(app.android?.blockedPermissions).toContain("android.permission.INTERNET");
 });
