@@ -1,6 +1,10 @@
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("node:path");
 
+if (process.env.KHIE_TEST_APK === "1") {
+  require("./scripts/instrument-pairing-test-apk.cjs");
+}
+
 const config = getDefaultConfig(__dirname);
 
 config.resolver.unstable_enablePackageExports = true;

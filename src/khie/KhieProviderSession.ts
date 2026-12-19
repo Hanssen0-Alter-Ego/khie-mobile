@@ -263,6 +263,9 @@ export class KhieProviderSession {
               throw new Error("Peer connection closed while dialing");
             }
             pairingDiagnostics.record("dial.success");
+            if (typeof connection.direct === "boolean") {
+              pairingDiagnostics.record(connection.direct ? "dial.route.direct" : "dial.route.relayed");
+            }
             khieTrace("pair.dial.success", {
               attempt: index + 1,
               durationMs: Date.now() - dialStartedAt,
@@ -293,7 +296,8 @@ export class KhieProviderSession {
         { repeat: PAIR_DIAL_RETRY_INTERVAL_MS, signal },
       );
       pairingDiagnostics.record("handshake.begin");
-      await node.services.pairing.pair(target, { signal });
+      const handshakeOptions = { signal, onDiagnosticStage: pairingDiagnostics.record };
+      await node.services.pairing.pair(target, handshakeOptions);
       pairingDiagnostics.record("pair.success");
       khieTrace("pair.success", { durationMs: Date.now() - startedAt });
       this.patchState({ error: undefined });

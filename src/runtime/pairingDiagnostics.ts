@@ -6,7 +6,10 @@ export const pairingDiagnosticEvents = [
   "relay.begin", "relay.ready", "relay.lost", "relay.failure",
   "pair.relay.ready", "pair.relay.pending", "pair.begin", "pair.decoded",
   "dial.begin", "dial.success", "dial.timeout", "dial.failure",
-  "handshake.begin", "pair.peer.confirmed", "pair.success", "pair.failure", "pair.cancelled",
+  "dial.route.direct", "dial.route.relayed",
+  "handshake.begin", "handshake.stream.opened", "handshake.route.direct", "handshake.route.relayed",
+  "handshake.request.written", "handshake.write.closed", "handshake.response.read",
+  "handshake.read.closed", "pair.peer.confirmed", "pair.success", "pair.failure", "pair.cancelled",
 ] as const;
 
 const allowedEvents = new Set<string>(pairingDiagnosticEvents);
