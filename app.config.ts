@@ -19,13 +19,13 @@ function buildCommit(): string {
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: "Khie Unlock Diagnostics",
-  scheme: "khie-unlock-diagnostics",
+  name: "Khie Native Signing Diagnostics",
+  scheme: "khie-native-signing-diagnostics",
   slug: config.slug ?? "khie-wallet",
   version: packageJson.version,
   android: {
     ...config.android,
-    package: "com.hanssen0.khiemobile.diagnostics",
+    package: "com.hanssen0.khiemobile.diagnostics.native",
     intentFilters: [],
     permissions: ["USE_BIOMETRIC", "USE_FINGERPRINT"],
     blockedPermissions: [

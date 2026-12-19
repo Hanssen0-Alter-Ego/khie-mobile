@@ -1,3 +1,6 @@
+import nativeSphincs from "@khie/sphincs-native";
+import type { Bytes } from "@ckb-ccc/core";
+import { SPHINCS_DERIVATION_PATH } from "./wallet/types";
 import * as SecureStore from "expo-secure-store";
 import { setStringAsync } from "expo-clipboard";
 import { bytesFrom, ClientPublicTestnet, hexFrom, SignerCkbPrivateKey, Transaction } from "@ckb-ccc/core";
@@ -24,7 +27,7 @@ const nextPaint = () => new Promise<void>((resume) => {
   requestAnimationFrame(() => requestAnimationFrame(() => resume()));
 });
 type Row = { stage: string; durationMs: number; maxJsDelayMs: number };
-type Mode = "PQ password" | "PQ fingerprint" | "Standard password";
+type Mode = "PQ native password" | "PQ password" | "PQ fingerprint" | "Standard password";
 
 export default function UnlockDiagnostics() {
   const inFlight = useRef(false);
@@ -78,6 +81,7 @@ export default function UnlockDiagnostics() {
       }
     }
     const fingerprint = mode === "PQ fingerprint";
+    const useNative = mode === "PQ native password";
     try {
       setStage(currentStage);
       await nextPaint();
@@ -124,12 +128,29 @@ export default function UnlockDiagnostics() {
         unlockKey.fill(0);
       }
 
-      const { privateKey } = await measure("Key derivation (BIP39 + account keygen)", () => deriveAccount(recovered, algo));
+      const reference = useNative
+        ? null
+        : await measure("Key derivation (BIP39 + account keygen)", () => deriveAccount(recovered, algo));
       try {
         const client = new OfflineClient();
-        const inner = algo
-          ? new sphincsLock.SignerPrivateKey(client, { privateKey, parameterSet: "sha2-128s" })
-          : new SignerCkbPrivateKey(client, privateKey);
+        const nativePublicKey = useNative
+          ? await measure("Native public-key derivation", () => nativeSphincs.derivePublicKey(recovered, SPHINCS_DERIVATION_PATH))
+          : null;
+        class NativeFixtureSigner extends sphincsLock.SignerPublicKey {
+          protected override async signDigest(digest: Bytes): Promise<string> {
+            if (nativePublicKey === null) throw new Error("Missing native fixture");
+            const signature = await nativeSphincs.signDigest(
+              recovered, SPHINCS_DERIVATION_PATH, nativePublicKey, hexFrom(digest),
+            );
+            if (!signature) throw new Error("Fixture mismatch");
+            return signature;
+          }
+        }
+        const inner = reference
+          ? algo
+            ? new sphincsLock.SignerPrivateKey(client, { privateKey: reference.privateKey, parameterSet: "sha2-128s" })
+            : new SignerCkbPrivateKey(client, reference.privateKey)
+          : new NativeFixtureSigner(client, { publicKey: nativePublicKey!, parameterSet: "sha2-128s" });
         const { script: lock } = await inner.getRecommendedAddressObj();
         const previous = Transaction.from({ outputs: [{ capacity: 100_00000000n, lock }], outputsData: ["0x"] });
         const tx = Transaction.from({
@@ -137,10 +158,10 @@ export default function UnlockDiagnostics() {
           outputs: [{ capacity: 99_00000000n, lock }],
         });
         const prepared = await measure("Offline transaction preparation", () => inner.prepareTransaction(tx));
-        const signed = await measure("Offline transaction signing", () => inner.signOnlyTransaction(prepared));
+        const signed = await measure(useNative ? "Native key derivation + offline signing" : "Offline transaction signing", () => inner.signOnlyTransaction(prepared));
         if (!signed.getWitnessArgsUnsafe(0)?.lock) throw new Error("No witness");
       } finally {
-        privateKey.fill(0);
+        reference?.privateKey.fill(0);
       }
     } catch {
       outcome = "Stopped at: " + currentStage;
@@ -166,7 +187,7 @@ export default function UnlockDiagnostics() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>Khie unlock diagnostics</Text>
       <Text style={styles.text}>New disposable wallet each run. No real wallet data, network traffic or broadcast.</Text>
-      {(["PQ password", "PQ fingerprint", "Standard password"] as const).map((mode) =>
+      {(["PQ native password", "PQ password", "PQ fingerprint", "Standard password"] as const).map((mode) =>
         <View key={mode}><Button title={mode} disabled={busy} onPress={() => void run(mode)} /></View>
       )}
       <Text accessibilityLiveRegion="polite" style={styles.text}>{stage}</Text>
