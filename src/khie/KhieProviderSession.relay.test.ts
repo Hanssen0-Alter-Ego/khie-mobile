@@ -80,7 +80,7 @@ it.each([
     const report = pairingDiagnostics.report()!;
     const events = JSON.parse(report).events.map(({ event }: { event: string }) => event);
     expect(events).toEqual(expect.arrayContaining([
-      `pair.test.${mode}`, "dial.relay.hop.begin", "dial.route.relayed", "dial.connection.limited",
+      `pair.test.${mode}`, "dial.transport.relay", "dial.relay.hop.begin", "dial.route.relayed", "dial.connection.limited",
       "handshake.connection.ready", "handshake.stream.opened", "handshake.response.read",
     ]));
     expect(events.includes("handshake.relay.hop.begin")).toBe(baseline);

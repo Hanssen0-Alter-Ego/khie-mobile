@@ -22,7 +22,7 @@ import {
   KHIE_PAIRING_PROTOCOL,
 } from "./protocol";
 import { khieTrace } from "../runtime/khieTrace";
-import { pairingDiagnostics } from "../runtime/pairingDiagnostics";
+import { pairingDiagnostics, recordPairingDialProgress } from "../runtime/pairingDiagnostics";
 
 type ProviderJsonRpcComponents = Libp2p.JsonRpcServiceComponents & {
   pairing: Libp2p.PairingService;
@@ -259,29 +259,7 @@ export class KhieProviderSession {
             timeout = AbortSignal.timeout(PAIR_DIAL_TIMEOUT_MS);
             const connection = await node.dial(target.addresses, {
               signal: ccc.abortSignalAny([signal, timeout]),
-              // libp2p forwards transport-specific events not declared by DialOptions.
-              onProgress: ({ type }: { type: string }) => {
-                switch (type) {
-                  case "dial-queue:already-connected":
-                    pairingDiagnostics.record("dial.connection.reused");
-                    break;
-                  case "dial-queue:calculated-addresses":
-                    pairingDiagnostics.record("dial.addresses.ready");
-                    break;
-                  case "circuit-relay:open-hop-stream":
-                    pairingDiagnostics.record("dial.relay.hop.begin");
-                    break;
-                  case "circuit-relay:write-connect-message":
-                    pairingDiagnostics.record("dial.relay.connect.begin");
-                    break;
-                  case "upgrader:encrypt-outbound-connection":
-                    pairingDiagnostics.record("dial.upgrade.encryption.begin");
-                    break;
-                  case "upgrader:multiplex-outbound-connection":
-                    pairingDiagnostics.record("dial.upgrade.mux.begin");
-                    break;
-                }
-              },
+              onProgress: recordPairingDialProgress,
             });
             signal.throwIfAborted();
             if (connection.status !== "open") {

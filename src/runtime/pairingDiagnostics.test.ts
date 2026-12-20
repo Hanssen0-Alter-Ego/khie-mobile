@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createPairingDiagnostics } from "./pairingDiagnostics";
+import {
+  createPairingDiagnostics,
+  pairingDiagnostics,
+  recordPairingDialProgress,
+} from "./pairingDiagnostics";
 
 describe("pairing diagnostics", () => {
   it("only records while explicitly enabled and clears on disable", () => {
@@ -51,4 +55,23 @@ describe("pairing diagnostics", () => {
     expect(events[0].elapsedMs).toBe(1);
     expect(events.at(-1).elapsedMs).toBe(120);
   });
+});
+
+it("reports only allowlisted transport and WebRTC phases, not event details", () => {
+  pairingDiagnostics.setEnabled(true);
+  try {
+    recordPairingDialProgress({ type: "transport-manager:selected-transport", detail: "@libp2p/webrtc" });
+    recordPairingDialProgress({ type: "transport-manager:selected-transport", detail: "@libp2p/circuit-relay-v2-transport" });
+    recordPairingDialProgress({ type: "webrtc:read-ice-candidates", detail: "private ICE candidate" });
+    recordPairingDialProgress({ type: "transport-manager:selected-transport", detail: "unknown transport" });
+    recordPairingDialProgress({ type: "webrtc:add-ice-candidate", detail: "private candidate address" });
+    const { events } = JSON.parse(pairingDiagnostics.report()!);
+    expect(events).toEqual([
+      { event: "dial.transport.webrtc", elapsedMs: expect.any(Number) },
+      { event: "dial.transport.relay", elapsedMs: expect.any(Number) },
+      { event: "dial.webrtc.ice.wait", elapsedMs: expect.any(Number) },
+    ]);
+  } finally {
+    pairingDiagnostics.setEnabled(false);
+  }
 });
