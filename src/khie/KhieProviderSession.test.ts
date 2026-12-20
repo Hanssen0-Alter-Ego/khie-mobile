@@ -205,9 +205,10 @@ describe("KhieProviderSession pairing lifetime", () => {
 
   it("retries dialing after the first failure and shows the waiting state", async () => {
     vi.useFakeTimers();
+    const connection = { status: "open", direct: false, limits: { bytes: 128n } };
     const dial = vi.fn()
       .mockRejectedValueOnce(new Error("peer unavailable"))
-      .mockResolvedValueOnce({ status: "open" });
+      .mockResolvedValueOnce(connection);
     const pair = vi.fn(async () => undefined);
     const session = createSession();
     Object.assign(session, { node: { dial, services: { pairing: { pair } } } });
@@ -223,7 +224,10 @@ describe("KhieProviderSession pairing lifetime", () => {
 
     await expect(attempt).resolves.toBe(true);
     expect(dial).toHaveBeenCalledTimes(2);
-    expect(pair).toHaveBeenCalledOnce();
+    expect(pair).toHaveBeenCalledExactlyOnceWith(
+      { connection, secret: "pairing-secret" },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     expect(session.snapshot.pairingWaitingForPeer).toBe(false);
   });
 
