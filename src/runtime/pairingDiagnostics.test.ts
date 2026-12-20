@@ -26,6 +26,19 @@ describe("pairing diagnostics", () => {
     expect(capture.report()).toBeUndefined();
   });
 
+  it("clears the previous report when switching A/B modes", () => {
+    const capture = createPairingDiagnostics(() => 0);
+    expect(capture.getBaseline()).toBe(false);
+    capture.setEnabled(true);
+    capture.record("pair.test.reuse");
+    expect(capture.report()).toContain("pair.test.reuse");
+    capture.setBaseline(true);
+    expect(capture.getBaseline()).toBe(true);
+    expect(capture.report()).toBeUndefined();
+    capture.record("pair.test.original");
+    expect(capture.report()).toContain("pair.test.original");
+  });
+
   it("drops unknown events and bounds memory", () => {
     let now = 0;
     const capture = createPairingDiagnostics(() => now);

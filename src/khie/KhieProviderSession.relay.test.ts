@@ -23,7 +23,10 @@ const pairing = () => Libp2p.pairingService(
   () => true,
 );
 
-it("pairs through a limited circuit without opening a second relay hop", async () => {
+it.each([
+  { baseline: true, mode: "original", hops: 2 },
+  { baseline: false, mode: "reuse", hops: 1 },
+])("pairs through a limited circuit in $mode mode with $hops relay hop(s)", async ({ baseline, mode, hops }) => {
   const nodes: Libp2pNode[] = [];
   try {
     const relay = await createLibp2p({
@@ -60,6 +63,7 @@ it("pairs through a limited circuit without opening a second relay hop", async (
     const session = new KhieProviderSession({ endpointUrl: "https://example.com/khie", handler: () => undefined });
     Object.assign(session, { node: client });
 
+    pairingDiagnostics.setBaseline(baseline);
     pairingDiagnostics.setEnabled(true);
     const deadline = AbortSignal.timeout(8_000);
     const cancel = () => session.cancelPairing();
@@ -72,16 +76,20 @@ it("pairs through a limited circuit without opening a second relay hop", async (
 
     expect(client.services.pairing.isPaired(remote.peerId)).toBe(true);
     expect(client.getConnections(remote.peerId)[0]?.limits).toBeDefined();
-    expect(openRelayStream.mock.calls.filter(([protocol]) => [protocol].flat().includes(HOP_PROTOCOL))).toHaveLength(1);
+    expect(openRelayStream.mock.calls.filter(([protocol]) => [protocol].flat().includes(HOP_PROTOCOL))).toHaveLength(hops);
     const report = pairingDiagnostics.report()!;
-    expect(JSON.parse(report).events.map(({ event }: { event: string }) => event)).toEqual(
-      expect.arrayContaining(["dial.relay.hop.begin", "dial.route.relayed", "handshake.stream.opened", "handshake.response.read"]),
-    );
+    const events = JSON.parse(report).events.map(({ event }: { event: string }) => event);
+    expect(events).toEqual(expect.arrayContaining([
+      `pair.test.${mode}`, "dial.relay.hop.begin", "dial.route.relayed", "dial.connection.limited",
+      "handshake.connection.ready", "handshake.stream.opened", "handshake.response.read",
+    ]));
+    expect(events.includes("handshake.relay.hop.begin")).toBe(baseline);
     expect(report).not.toContain(secret);
     expect(report).not.toContain(remote.peerId.toString());
     expect(report).not.toContain(relayAddr.toString());
   } finally {
     pairingDiagnostics.setEnabled(false);
+    pairingDiagnostics.setBaseline(false);
     await Promise.allSettled(nodes.reverse().map((node) => node.stop()));
   }
 }, 15_000);

@@ -27,6 +27,7 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
 }) {
   const { t } = useI18n();
   const { developerMode, setDeveloperMode, pairingDiagnosticsEnabled, setPairingDiagnosticsEnabled } = useDeveloperMode();
+  const [pairingBaseline, setPairingBaseline] = useState(pairingDiagnostics.getBaseline);
   const sphincs = isExperimentalSphincs(profile);
   const appDialog = useAppDialog();
   const copyPairingDiagnostics = async () => {
@@ -186,6 +187,19 @@ export function SettingsScreen({ backend, network, profile, wallets, rpcUrls, th
         <List.Item accessibilityRole="switch" accessibilityState={{ checked: !developerMode }} style={styles.appInformationSwitch} title={t("developerMode")} description={t("developerModeDescription")} right={(props) => <View pointerEvents="none" style={[props.style, styles.listItemCenteredAccessory]}><Switch value={!developerMode} /></View>} onPress={() => setDeveloperMode(!developerMode)} />
         {developerMode ? <>
           <List.Item accessibilityRole="switch" accessibilityState={{ checked: pairingDiagnosticsEnabled }} style={styles.appInformationSwitch} title={t("pairingDiagnostics")} description={t("pairingDiagnosticsDescription")} descriptionNumberOfLines={4} right={(props) => <View pointerEvents="none" style={[props.style, styles.listItemCenteredAccessory]}><Switch value={pairingDiagnosticsEnabled} /></View>} onPress={() => setPairingDiagnosticsEnabled(!pairingDiagnosticsEnabled)} />
+          {pairingDiagnosticsEnabled && process.env.EXPO_PUBLIC_KHIE_PAIRING_AB === "1" ? (
+            <List.Item
+              accessibilityRole="switch"
+              accessibilityState={{ checked: pairingBaseline }}
+              title={t("pairingDiagnosticsOriginal")}
+              description={t("pairingDiagnosticsOriginalDescription")}
+              right={() => <View pointerEvents="none"><Switch value={pairingBaseline} /></View>}
+              onPress={() => {
+                pairingDiagnostics.setBaseline(!pairingBaseline);
+                setPairingBaseline(!pairingBaseline);
+              }}
+            />
+          ) : null}
           {pairingDiagnosticsEnabled ? <List.Item title={t("pairingDiagnosticsCopy")} left={(props) => <List.Icon {...props} icon="content-copy" />} onPress={() => void copyPairingDiagnostics()} /> : null}
         </> : null}
       </PaperCard.Content><PaperCard.Actions style={styles.cardActions}><PaperButton mode="text" icon="refresh" loading={checkingForUpdates} disabled={checkingForUpdates} onPress={() => void onCheckForUpdates()}>{t("checkForUpdates")}</PaperButton><PaperButton mode="contained" icon="download" disabled={!updateAvailable} onPress={() => void onDownloadUpdate()}>{t("downloadUpdate")}</PaperButton></PaperCard.Actions></PaperCard>

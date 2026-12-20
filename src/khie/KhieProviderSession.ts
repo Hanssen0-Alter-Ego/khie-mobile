@@ -240,7 +240,9 @@ export class KhieProviderSession {
     this.patchState({ error: undefined, pairingWaitingForPeer: false });
     const startedAt = Date.now();
     try {
+      const baseline = pairingDiagnostics.getBaseline();
       pairingDiagnostics.record("pair.begin");
+      pairingDiagnostics.record(baseline ? "pair.test.original" : "pair.test.reuse");
       pairingDiagnostics.record(this.snapshot.relayConnected ? "pair.relay.ready" : "pair.relay.pending");
       const target = await decodePairingEndpointMobile(endpoint, "connector");
       pairingDiagnostics.record("pair.decoded");
@@ -287,6 +289,7 @@ export class KhieProviderSession {
             }
             pairingDiagnostics.record("dial.success");
             pairingDiagnostics.record(connection.direct ? "dial.route.direct" : "dial.route.relayed");
+            if (connection.limits) pairingDiagnostics.record("dial.connection.limited");
             khieTrace("pair.dial.success", {
               attempt: index + 1,
               durationMs: Date.now() - dialStartedAt,
@@ -318,7 +321,7 @@ export class KhieProviderSession {
       );
       pairingDiagnostics.record("handshake.begin");
       await node.services.pairing.pair(
-        { connection, secret: target.secret },
+        baseline ? target : { connection, secret: target.secret },
         {
           signal,
           onStage: (stage) => pairingDiagnostics.record(`handshake.${stage}`),

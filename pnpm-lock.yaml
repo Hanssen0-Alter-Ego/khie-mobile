@@ -163,6 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  '@ckb-ccc/libp2p@0.3.5': 27da5ba1622c9858219a3bde77fdd2af55d0e0f90709a1ea1594b10d39bf3c17
   react-native-quick-base64@3.0.3: 597c5854e1ba40ca3235c96c649ee8e1b9b60999bc7544339b5f1f6be9558ca9
 
 importers:
@@ -180,7 +181,7 @@ importers:
         version: 1.25.1(typescript@7.0.2)(zod@3.25.76)
       '@ckb-ccc/libp2p':
         specifier: 0.3.5
-        version: 0.3.5(typescript@7.0.2)(zod@3.25.76)
+        version: 0.3.5(patch_hash=27da5ba1622c9858219a3bde77fdd2af55d0e0f90709a1ea1594b10d39bf3c17)(typescript@7.0.2)(zod@3.25.76)
       '@ckb-ccc/sphincs-lock':
         specifier: 0.1.0
         version: 0.1.0(typescript@7.0.2)(zod@3.25.76)
@@ -4989,7 +4990,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@ckb-ccc/libp2p@0.3.5(typescript@7.0.2)(zod@3.25.76)':
+  '@ckb-ccc/libp2p@0.3.5(patch_hash=27da5ba1622c9858219a3bde77fdd2af55d0e0f90709a1ea1594b10d39bf3c17)(typescript@7.0.2)(zod@3.25.76)':
     dependencies:
       '@ckb-ccc/core': 1.25.0(typescript@7.0.2)(zod@3.25.76)
       '@libp2p/interface': 3.4.0

@@ -9,7 +9,9 @@ export const pairingDiagnosticEvents = [
   "dial.connection.reused", "dial.addresses.ready", "dial.route.direct", "dial.route.relayed",
   "dial.relay.hop.begin", "dial.relay.connect.begin",
   "dial.upgrade.encryption.begin", "dial.upgrade.mux.begin",
-  "handshake.begin", "handshake.stream.opened", "handshake.request.written",
+  "dial.connection.limited", "pair.test.original", "pair.test.reuse",
+  "handshake.begin", "handshake.dial.begin", "handshake.relay.hop.begin",
+  "handshake.connection.ready", "handshake.stream.opened", "handshake.request.written",
   "handshake.write.closed", "handshake.response.read", "handshake.read.closed",
   "pair.peer.confirmed", "pair.success", "pair.failure", "pair.cancelled",
 ] as const;
@@ -19,7 +21,13 @@ const maxEvents = 120;
 
 export function createPairingDiagnostics(now = () => performance.now()) {
   let capture: { started: number; events: Array<{ event: (typeof pairingDiagnosticEvents)[number]; elapsedMs: number }> } | undefined;
+  let baseline = false;
   return {
+    getBaseline: () => baseline,
+    setBaseline(value: boolean) {
+      baseline = value;
+      if (capture) capture = { started: now(), events: [] };
+    },
     setEnabled(enabled: boolean) {
       capture = enabled ? { started: now(), events: [] } : undefined;
     },
